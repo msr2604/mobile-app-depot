@@ -1,0 +1,78 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mobile-app-builds"
+dynamic = ["version"]
+description = "Get a mobile app build from a file or a store, read what it is, keep it, and install it on a device. Android and iOS."
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]     # the credit travels with every copy
+authors = [{ name = "Mayuresh Raut" }]
+maintainers = [{ name = "Mayuresh Raut" }]
+requires-python = ">=3.12"
+keywords = ["mobile", "android", "ios", "apk", "ipa", "app store", "google play", "f-droid", "testing"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Software Development :: Testing",
+    "Topic :: Software Development :: Quality Assurance",
+]
+dependencies = []          # standard library only
+
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.6", "mypy>=1.11"]
+
+[project.urls]
+Homepage = "https://github.com/msr2604/mobile-app-builds"
+Source = "https://github.com/msr2604/mobile-app-builds"
+Issues = "https://github.com/msr2604/mobile-app-builds/issues"
+Changelog = "https://github.com/msr2604/mobile-app-builds/blob/main/CHANGELOG.md"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+mobile_app_builds = ["py.typed"]
+
+[tool.setuptools.dynamic]
+version = { attr = "mobile_app_builds.__version__" }
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src", "tests"]
+addopts = "-q --strict-markers"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "C4", "PT", "RUF", "PL", "S"]
+ignore = [
+    "PLR2004",  # small literal numbers are clearer inline in parsers and tests
+    "PLR0913",  # a few constructors take many collaborators on purpose
+    "PLR0917",
+    "PLR0911",  # guard and dispatch functions return early, one rule per return
+    "PLR0912",
+    "S603",     # subprocess calls use fixed argument lists (aapt2, adb, apkeep, ipatool, xcrun), never a shell
+    "S607",
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S108", "PLR0915"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+files = ["src"]
+
+[project.scripts]
+mobile-app-builds = "mobile_app_builds.cli:main"
