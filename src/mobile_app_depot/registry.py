@@ -11,11 +11,11 @@ import tempfile
 from dataclasses import replace
 from pathlib import Path
 
-from mobile_app_builds import android, ios
-from mobile_app_builds.build import Build, Platform, check_app_id
-from mobile_app_builds.errors import BuildError, NotABuild
-from mobile_app_builds.ports import Installer, Kit, Reader, Source
-from mobile_app_builds.shelf import Shelf
+from mobile_app_depot import android, ios
+from mobile_app_depot.build import Build, Platform, check_app_id
+from mobile_app_depot.errors import BuildError, NotABuild
+from mobile_app_depot.ports import Installer, Kit, Reader, Source
+from mobile_app_depot.shelf import Shelf
 
 
 def kits() -> dict[Platform, Kit]:
@@ -61,7 +61,7 @@ def add(path: Path, shelf: Shelf, *, origin: str = "file") -> Build:
     """Read the build at `path` and keep a copy on `shelf`."""
     if not path.exists():
         raise NotABuild(f"{path} does not exist")
-    with tempfile.TemporaryDirectory(prefix="app-builds-") as work:
+    with tempfile.TemporaryDirectory(prefix="app-depot-") as work:
         build = reader_for(path).read(path, into=Path(work))
         return shelf.put(replace(build, source=origin))
 
@@ -70,7 +70,7 @@ def get(platform: Platform, app_id: str, store: str, shelf: Shelf) -> Build:
     """Download the newest free build of `app_id` from `store`, read it and keep it."""
     check_app_id(app_id)
     store_source = source(platform, store)
-    work = Path(tempfile.mkdtemp(prefix="app-builds-"))
+    work = Path(tempfile.mkdtemp(prefix="app-depot-"))
     try:
         got = store_source.fetch(app_id, into=work / "download")
         build = kit(platform).reader().read(got, into=work / "unpacked")

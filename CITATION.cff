@@ -1,6 +1,6 @@
 cff-version: 1.2.0
-message: "If you use mobile-app-builds, please cite it as below."
-title: "mobile-app-builds: get, read, keep and install mobile app builds"
+message: "If you use mobile-app-depot, please cite it as below."
+title: "mobile-app-depot: get, read, keep and install mobile app builds"
 type: software
 authors:
   - family-names: Raut
@@ -10,9 +10,9 @@ authors:
 version: 0.1.0
 date-released: 2026-12-15
 license: Apache-2.0
-repository-code: "https://github.com/msr2604/mobile-app-builds"
+repository-code: "https://github.com/msr2604/mobile-app-depot"
 abstract: >-
-  mobile-app-builds gets a mobile app's build from a file or a store, reads what it is
+  mobile-app-depot gets a mobile app's build from a file or a store, reads what it is
   (app id, version, framework, CPU types), keeps it with checksums, and installs it on a
   phone. Each platform plugs in a reader, store sources and an installer.
 keywords:

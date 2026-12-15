@@ -4,7 +4,7 @@ and apkeep. Each can be named outright with a variable (AAPT2, ADB, APKEEP)."""
 import os
 from pathlib import Path
 
-from mobile_app_builds.files import find_tool
+from mobile_app_depot.files import find_tool
 
 
 def sdk_folders() -> list[Path]:

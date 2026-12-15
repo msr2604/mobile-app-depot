@@ -14,9 +14,9 @@ import shutil
 from dataclasses import dataclass
 from pathlib import Path
 
-from mobile_app_builds.build import Build, Platform, check_app_id
-from mobile_app_builds.errors import BuildError
-from mobile_app_builds.files import sha256
+from mobile_app_depot.build import Build, Platform, check_app_id
+from mobile_app_depot.errors import BuildError
+from mobile_app_depot.files import sha256
 
 MANIFEST = "build.json"
 

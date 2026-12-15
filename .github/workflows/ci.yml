@@ -37,4 +37,4 @@ jobs:
           # the tests above ran on the source tree: see that the built package runs too
           python -m venv /tmp/built
           /tmp/built/bin/pip install --quiet dist/*.whl
-          cd /tmp && /tmp/built/bin/mobile-app-builds --help >/dev/null
+          cd /tmp && /tmp/built/bin/mobile-app-depot --help >/dev/null

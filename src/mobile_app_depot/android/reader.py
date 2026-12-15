@@ -8,10 +8,10 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from mobile_app_builds.build import Build, Platform
-from mobile_app_builds.errors import BuildError, NotABuild
-from mobile_app_builds.files import is_zip, run, sha256, unpack, zip_names
-from mobile_app_builds.frameworks import guess
+from mobile_app_depot.build import Build, Platform
+from mobile_app_depot.errors import BuildError, NotABuild
+from mobile_app_depot.files import is_zip, run, sha256, unpack, zip_names
+from mobile_app_depot.frameworks import guess
 
 from .tools import aapt2
 

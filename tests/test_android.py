@@ -4,10 +4,10 @@ from pathlib import Path
 import pytest
 
 from helpers import BASE, SPLIT, apk, fake_aapt2, fake_tool
-from mobile_app_builds import NotABuild, Platform, Shelf
-from mobile_app_builds.android import AdbInstaller, ApkeepSource, ApkReader, parse_badging
-from mobile_app_builds.build import Build
-from mobile_app_builds.errors import InstallFailed, SignInNeeded, StoreRefused
+from mobile_app_depot import NotABuild, Platform, Shelf
+from mobile_app_depot.android import AdbInstaller, ApkeepSource, ApkReader, parse_badging
+from mobile_app_depot.build import Build
+from mobile_app_depot.errors import InstallFailed, SignInNeeded, StoreRefused
 
 
 def test_badging_is_read() -> None:

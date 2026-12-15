@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol, runtime_checkable
 
-from mobile_app_builds.build import Build, Platform
+from mobile_app_depot.build import Build, Platform
 
 
 @runtime_checkable

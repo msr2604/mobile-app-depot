@@ -9,9 +9,9 @@ import os
 import re
 from pathlib import Path
 
-from mobile_app_builds.build import Platform, check_app_id
-from mobile_app_builds.errors import BuildError, SignInNeeded, StoreRefused
-from mobile_app_builds.files import run
+from mobile_app_depot.build import Platform, check_app_id
+from mobile_app_depot.errors import BuildError, SignInNeeded, StoreRefused
+from mobile_app_depot.files import run
 
 from .tools import apkeep
 

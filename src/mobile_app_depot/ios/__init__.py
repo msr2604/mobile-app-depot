@@ -6,6 +6,6 @@ It will give the same three parts as android/ (a Reader, Sources by name, an Ins
 as a `Kit` named KIT.
 """
 
-from mobile_app_builds.ports import Kit
+from mobile_app_depot.ports import Kit
 
 KIT: Kit | None = None

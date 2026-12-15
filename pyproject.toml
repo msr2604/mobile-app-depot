@@ -3,7 +3,7 @@ requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "mobile-app-builds"
+name = "mobile-app-depot"
 dynamic = ["version"]
 description = "Get a mobile app build from a file or a store, read what it is, keep it, and install it on a device. Android and iOS."
 readme = "README.md"
@@ -30,19 +30,19 @@ dependencies = []          # standard library only
 dev = ["pytest>=8", "ruff>=0.6", "mypy>=1.11"]
 
 [project.urls]
-Homepage = "https://github.com/msr2604/mobile-app-builds"
-Source = "https://github.com/msr2604/mobile-app-builds"
-Issues = "https://github.com/msr2604/mobile-app-builds/issues"
-Changelog = "https://github.com/msr2604/mobile-app-builds/blob/main/CHANGELOG.md"
+Homepage = "https://github.com/msr2604/mobile-app-depot"
+Source = "https://github.com/msr2604/mobile-app-depot"
+Issues = "https://github.com/msr2604/mobile-app-depot/issues"
+Changelog = "https://github.com/msr2604/mobile-app-depot/blob/main/CHANGELOG.md"
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
 [tool.setuptools.package-data]
-mobile_app_builds = ["py.typed"]
+mobile_app_depot = ["py.typed"]
 
 [tool.setuptools.dynamic]
-version = { attr = "mobile_app_builds.__version__" }
+version = { attr = "mobile_app_depot.__version__" }
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -75,4 +75,4 @@ strict = true
 files = ["src"]
 
 [project.scripts]
-mobile-app-builds = "mobile_app_builds.cli:main"
+mobile-app-depot = "mobile_app_depot.cli:main"

@@ -12,8 +12,8 @@ import ast
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1] / "src" / "mobile_app_builds"
-PACKAGE = "mobile_app_builds"
+ROOT = Path(__file__).resolve().parents[1] / "src" / "mobile_app_depot"
+PACKAGE = "mobile_app_depot"
 PLATFORM = {"build", "errors", "files", "frameworks", "ports"}
 
 ALLOWED: dict[str, set[str]] = {
@@ -43,7 +43,7 @@ def _uses(path: Path) -> set[str]:
             bits = node.module.split(".")
             if bits[0] == PACKAGE and len(bits) > 1:
                 used.add(bits[1])
-            elif bits[0] == PACKAGE:     # `from mobile_app_builds import android`: a part
+            elif bits[0] == PACKAGE:     # `from mobile_app_depot import android`: a part
                 for alias in node.names:
                     sub = ROOT / alias.name
                     used.add(alias.name if sub.is_dir() or sub.with_suffix(".py").exists()

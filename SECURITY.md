@@ -1,6 +1,6 @@
 # Security
 
-mobile-app-builds reads app files (APK, IPA), keeps copies in a folder you give it, and
+mobile-app-depot reads app files (APK, IPA), keeps copies in a folder you give it, and
 runs a few tools on your machine with fixed argument lists, never through a shell: `aapt2`
 and `adb` (Android), `apkeep` (Android stores), `ipatool` and `xcrun devicectl` (iOS).
 

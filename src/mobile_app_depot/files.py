@@ -12,7 +12,7 @@ import zipfile
 from collections.abc import Iterable, Sequence
 from pathlib import Path, PurePosixPath
 
-from mobile_app_builds.errors import BuildError, NotABuild, ToolMissing
+from mobile_app_depot.errors import BuildError, NotABuild, ToolMissing
 
 MAX_MEMBER = 2 * 1024**3        # 2 GB: no app file inside a bundle is bigger
 MAX_MEMBERS = 500               # a bundle with more parts than this is not an app bundle

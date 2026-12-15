@@ -1,9 +1,9 @@
 """Installing an Android build with adb: `install` for one APK, `install-multiple` for a
 base with its splits. `-r` replaces an older copy and keeps nothing else of it."""
 
-from mobile_app_builds.build import Build, Platform, check_app_id
-from mobile_app_builds.errors import BuildError, InstallFailed
-from mobile_app_builds.files import run
+from mobile_app_depot.build import Build, Platform, check_app_id
+from mobile_app_depot.errors import BuildError, InstallFailed
+from mobile_app_depot.files import run
 
 from .tools import adb
 

@@ -1,15 +1,15 @@
-# mobile-app-builds
+# mobile-app-depot
 
 Get a mobile app's build from a file or a store, read what it is, keep it, and install it
 on a phone.
 
 ```bash
-pip install mobile-app-builds
+pip install mobile-app-depot
 
-mobile-app-builds add app.apk                                   # keep a build you have
-mobile-app-builds get de.markusfisch.android.binaryeye --from f-droid
-mobile-app-builds list
-mobile-app-builds install de.markusfisch.android.binaryeye --device emulator-5554
+mobile-app-depot add app.apk                                   # keep a build you have
+mobile-app-depot get de.markusfisch.android.binaryeye --from f-droid
+mobile-app-depot list
+mobile-app-depot install de.markusfisch.android.binaryeye --device emulator-5554
 ```
 
 ## ✅ What works
@@ -31,7 +31,7 @@ mobile-app-builds install de.markusfisch.android.binaryeye --device emulator-555
 
 ```python
 from pathlib import Path
-from mobile_app_builds import Platform, Shelf, get, install
+from mobile_app_depot import Platform, Shelf, get, install
 
 shelf = Shelf(Path("builds"))
 build = get(Platform.ANDROID, "de.markusfisch.android.binaryeye", "f-droid", shelf)

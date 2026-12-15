@@ -2,8 +2,8 @@
 
 from functools import partial
 
-from mobile_app_builds.build import Platform
-from mobile_app_builds.ports import Kit
+from mobile_app_depot.build import Platform
+from mobile_app_depot.ports import Kit
 
 from .installer import AdbInstaller
 from .reader import ApkReader, parse_badging

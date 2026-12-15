@@ -55,7 +55,7 @@ jobs:
           python-version: "3.13"
       - name: The tag is the package's version
         run: |
-          version="$(sed -n 's/^__version__ = "\(.*\)"$/\1/p' src/mobile_app_builds/__init__.py)"
+          version="$(sed -n 's/^__version__ = "\(.*\)"$/\1/p' src/mobile_app_depot/__init__.py)"
           if [ "v$version" != "$GITHUB_REF_NAME" ]; then
             echo "::error::the release tag is $GITHUB_REF_NAME but the package says v$version"
             exit 1
@@ -72,7 +72,7 @@ jobs:
         run: |
           python -m venv /tmp/built
           /tmp/built/bin/pip install --quiet dist/*.whl
-          cd /tmp && /tmp/built/bin/python -c "import mobile_app_builds, mobile_app_builds.android, mobile_app_builds.cli" && /tmp/built/bin/mobile-app-builds --help >/dev/null
+          cd /tmp && /tmp/built/bin/python -c "import mobile_app_depot, mobile_app_depot.android, mobile_app_depot.cli" && /tmp/built/bin/mobile-app-depot --help >/dev/null
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: dist

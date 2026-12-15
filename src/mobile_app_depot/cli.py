@@ -1,10 +1,10 @@
-"""The `mobile-app-builds` command. A thin layer over `registry` and `shelf`.
+"""The `mobile-app-depot` command. A thin layer over `registry` and `shelf`.
 
-    mobile-app-builds read FILE                     what a build is (nothing is kept)
-    mobile-app-builds add FILE                      keep a build you have
-    mobile-app-builds get APP_ID --from STORE       download the newest free build, keep it
-    mobile-app-builds list [APP_ID]                 the builds kept
-    mobile-app-builds install APP_ID --device ID    put the newest kept build on a device
+    mobile-app-depot read FILE                     what a build is (nothing is kept)
+    mobile-app-depot add FILE                      keep a build you have
+    mobile-app-depot get APP_ID --from STORE       download the newest free build, keep it
+    mobile-app-depot list [APP_ID]                 the builds kept
+    mobile-app-depot install APP_ID --device ID    put the newest kept build on a device
 
 Exit codes: 0 done, 1 refused or failed (the message says why), 2 a wrong command line.
 """
@@ -17,24 +17,24 @@ import tempfile
 from collections.abc import Sequence
 from pathlib import Path
 
-from mobile_app_builds import __version__, registry
-from mobile_app_builds.build import Build, Platform
-from mobile_app_builds.errors import BuildError
-from mobile_app_builds.shelf import Shelf
+from mobile_app_depot import __version__, registry
+from mobile_app_depot.build import Build, Platform
+from mobile_app_depot.errors import BuildError
+from mobile_app_depot.shelf import Shelf
 
 
 def default_shelf() -> Path:
-    named = os.environ.get("MOBILE_APP_BUILDS_HOME", "")
-    return Path(named).expanduser() if named else Path.home() / ".mobile-app-builds"
+    named = os.environ.get("MOBILE_APP_DEPOT_HOME", "")
+    return Path(named).expanduser() if named else Path.home() / ".mobile-app-depot"
 
 
 def _parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="mobile-app-builds", description=__doc__,
+    parser = argparse.ArgumentParser(prog="mobile-app-depot", description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--version", action="version", version=__version__)
     parser.add_argument("--shelf", type=Path, default=None,
-                        help="where builds are kept (default: MOBILE_APP_BUILDS_HOME, "
-                             "else ~/.mobile-app-builds)")
+                        help="where builds are kept (default: MOBILE_APP_DEPOT_HOME, "
+                             "else ~/.mobile-app-depot)")
     parser.add_argument("--json", action="store_true", help="print the answer as JSON")
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("read", help="what a build is").add_argument("file", type=Path)
@@ -75,7 +75,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     shelf = Shelf(args.shelf or default_shelf())
     try:
         if args.command == "read":
-            with tempfile.TemporaryDirectory(prefix="app-builds-") as work:
+            with tempfile.TemporaryDirectory(prefix="app-depot-") as work:
                 _say(registry.reader_for(args.file).read(args.file, into=Path(work)),
                      args.json)
         elif args.command == "add":
@@ -93,7 +93,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             registry.install(build, args.device)
             print(f"installed {build.app_id} {build.version} on {args.device or 'the device'}")
     except (BuildError, ValueError) as err:
-        print(f"mobile-app-builds: {err}", file=sys.stderr)
+        print(f"mobile-app-depot: {err}", file=sys.stderr)
         return 1
     return 0
 
