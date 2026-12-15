@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.0 (2026-12-15)
 
 - iOS: reads `.ipa` files and built `.app` folders (Info.plist, framework, FairPlay
   encryption), gets free apps from the App Store through ipatool (signed in by the person)

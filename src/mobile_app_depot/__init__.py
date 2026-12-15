@@ -12,7 +12,7 @@ Parts, lowest first (tests/test_architecture.py keeps them so):
 -> `registry` -> `cli`.
 """
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 
 from mobile_app_depot.build import Build, Platform
 from mobile_app_depot.errors import (
