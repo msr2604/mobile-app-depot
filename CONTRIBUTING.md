@@ -1,0 +1,37 @@
+# Contributing
+
+Thanks for helping! Keep it small and plain.
+
+## 🚀 Set up and check
+
+```bash
+make setup     # a virtual environment with the dev tools
+make check     # ruff, mypy (strict) and pytest: what CI runs
+```
+
+## 🧩 Rules between the parts
+
+Each part may use only the parts listed for it. `tests/test_architecture.py` fails if
+one reaches further.
+
+| Part | May use |
+|---|---|
+| `errors`, `build`, `frameworks` | nothing |
+| `files` | `errors` |
+| `ports` | `build` |
+| `shelf` | `build`, `errors`, `files` |
+| `android`, `ios` | `build`, `errors`, `files`, `frameworks`, `ports`; never each other |
+| `registry` | the platforms, `build`, `errors`, `ports`, `shelf` |
+| `cli` | `registry`, `build`, `errors`, `shelf` |
+
+Standard library only. Other programs (aapt2, adb, apkeep) are started with a fixed
+argument list, never through a shell.
+
+## ➕ A new store or platform
+
+- A store: a class with `name`, `platform` and `fetch(app_id, *, into)`, added to its
+  platform's `KIT.sources`.
+- A platform: a folder with a Reader, Sources and an Installer, and a `KIT`. Add it to
+  `registry.kits()` and to the table above.
+
+Tests use stand-in tools (small shell scripts) and never download anything.
