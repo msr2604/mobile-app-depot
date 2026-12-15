@@ -24,7 +24,7 @@ one reaches further.
 | `registry` | the platforms, `build`, `errors`, `ports`, `shelf` |
 | `cli` | `registry`, `build`, `errors`, `shelf` |
 
-Standard library only. Other programs (aapt2, adb, apkeep) are started with a fixed
+Standard library only. Other programs (aapt2, adb, apkeep, ipatool, xcrun, ditto) are started with a fixed
 argument list, never through a shell.
 
 ## ➕ A new store or platform

@@ -42,15 +42,15 @@ def _parser() -> argparse.ArgumentParser:
     get = sub.add_parser("get", help="download the newest free build from a store")
     get.add_argument("app_id")
     get.add_argument("--from", dest="store", required=True, help="f-droid, apk-pure, "
-                     "google-play (Android); app-store (iOS, when supported)")
+                     "google-play (Android); app-store (iOS)")
     _platform(get)
     listing = sub.add_parser("list", help="the builds kept")
     listing.add_argument("app_id", nargs="?", default="")
     _platform(listing)
     put = sub.add_parser("install", help="put the newest kept build on a device")
     put.add_argument("app_id")
-    put.add_argument("--device", default="", help="device serial or UDID (default: the "
-                     "only one)")
+    put.add_argument("--device", default="", help="device serial or UDID (Android: default "
+                     "the only one; iOS: always name it)")
     _platform(put)
     return parser
 

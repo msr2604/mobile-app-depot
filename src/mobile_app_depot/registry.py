@@ -42,7 +42,8 @@ def reader_for(path: Path) -> Reader:
         if reader.can_read(path):
             return reader
     raise NotABuild(f"{path.name} is not an app build this can read (an APK, a folder of "
-                    "split APKs, an APKS/XAPK bundle" + (", or an IPA)" if ios.KIT else ")"))
+                    "split APKs, an APKS/XAPK bundle" + (", an IPA or an .app folder)" if ios.KIT
+                                                         else ")"))
 
 
 def source(platform: Platform, store: str) -> Source:

@@ -1,11 +1,20 @@
-"""iOS: read IPAs, get them from the App Store through ipatool, install them on a device
-with `xcrun devicectl`.
+"""iOS: read IPAs and `.app` folders, get them from the App Store through ipatool, install
+them with `xcrun devicectl` (a device) or `xcrun simctl` (a simulator)."""
 
-Not built yet: KIT is None until it is, and the registry then says iOS is not supported.
-It will give the same three parts as android/ (a Reader, Sources by name, an Installer)
-as a `Kit` named KIT.
-"""
-
+from mobile_app_depot.build import Platform
 from mobile_app_depot.ports import Kit
 
-KIT: Kit | None = None
+from .installer import DevicectlInstaller
+from .lookup import StoreApp, free_app, lookup, store_ref
+from .reader import IpaReader, pack_app, parse_info
+from .sources import AppStoreSource
+
+__all__ = ["KIT", "AppStoreSource", "DevicectlInstaller", "IpaReader", "StoreApp",
+           "free_app", "lookup", "pack_app", "parse_info", "store_ref"]
+
+KIT = Kit(
+    platform=Platform.IOS,
+    reader=IpaReader,
+    sources={AppStoreSource.name: AppStoreSource},
+    installer=DevicectlInstaller,
+)
