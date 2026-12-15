@@ -72,7 +72,7 @@ jobs:
         run: |
           python -m venv /tmp/built
           /tmp/built/bin/pip install --quiet dist/*.whl
-          cd /tmp && /tmp/built/bin/python -c "import mobile_app_builds.book, mobile_app_builds.llm, mobile_app_builds.platform, mobile_app_builds.record, mobile_app_builds.screen"
+          cd /tmp && /tmp/built/bin/python -c "import mobile_app_builds, mobile_app_builds.android, mobile_app_builds.cli" && /tmp/built/bin/mobile-app-builds --help >/dev/null
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: dist
