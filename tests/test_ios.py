@@ -235,6 +235,7 @@ def test_install_on_a_device(tmp_path: Path) -> None:
     installer = DevicectlInstaller(xcrun(tmp_path / "bin", log), ditto(tmp_path / "bin"))
     installer.install(ios_build(tmp_path, fairplay="yes", platforms="iPhoneOS"), DEVICE)
     said = log.read_text().splitlines()
+    assert said[0].startswith("devicectl list devices --json-output ")
     assert said[-1].startswith(f"devicectl device install app --device {DEVICE} ")
     assert said[-1].endswith("/Payload/Example.app")
 
@@ -269,3 +270,4 @@ def test_installed(tmp_path: Path) -> None:
     no = xcrun(tmp_path / "b", tmp_path / "log")
     assert not DevicectlInstaller(no).installed("org.example.app", DEVICE)
     assert not DevicectlInstaller(no).installed("org.example.app", SIM)
+    assert f"devicectl device info apps --device {DEVICE} " in (tmp_path / "log").read_text()

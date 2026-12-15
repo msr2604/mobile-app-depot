@@ -46,7 +46,7 @@ class DevicectlInstaller:
         if not device:
             raise InstallFailed("name the device by its UDID (see `xcrun devicectl list "
                                 "devices`); none is picked for you")
-        answer = self._json("devicectl", "list", "devices")
+        answer = self._json("list", "devices")
         for each in answer.get("result", {}).get("devices", []):
             hardware = each.get("hardwareProperties", {})
             if device in (hardware.get("udid"), each.get("identifier")):
@@ -62,7 +62,7 @@ class DevicectlInstaller:
             except BuildError:
                 return False
             return True
-        answer = self._json("devicectl", "device", "info", "apps", "--device", device,
+        answer = self._json("device", "info", "apps", "--device", device,
                             "--include-default-apps", "--bundle-id", app_id)
         apps = answer.get("result", {}).get("apps", [])
         return any(a.get("bundleIdentifier") == app_id for a in apps)
