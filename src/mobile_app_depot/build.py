@@ -39,15 +39,20 @@ class Release:
     """Which version of an app this is: the one people see, and the build number under it."""
     version: str                     # versionName / CFBundleShortVersionString
     build_number: str                # versionCode / CFBundleVersion
+    # Android's build number goes up with every release and alone says which is newer; its
+    # version is free text ("2.7.50621", then "r/50622"). Apple's may begin again at 1 with
+    # each version, so there the version comes first.
+    by_number: bool = field(default=False, compare=False)
 
     @property
     def order(self) -> tuple[tuple[int, ...], tuple[int, ...]]:
-        """Sorts the releases of one app, oldest first: the version, then the build number
-        (Apple lets build numbers begin again with each version). Only numbers count, part
-        by part, so 1.9 is before 1.10 and no number is ever compared with a word. Of a
-        version like "1.2-beta" only "1.2" counts; the build number settles the rest."""
-        version = re.search(r"[0-9]+(?:\.[0-9]+)*", self.version)
-        return _numbers(version.group() if version else ""), _numbers(self.build_number)
+        """Sorts the releases of one app, oldest first: by version, then build number (the
+        other way round when `by_number`). Only numbers count, part by part, so 1.9 is
+        before 1.10 and no number is ever compared with a word. Of a version like
+        "1.2-beta" only "1.2" counts."""
+        found = re.search(r"[0-9]+(?:\.[0-9]+)*", self.version)
+        version, number = _numbers(found.group() if found else ""), _numbers(self.build_number)
+        return (number, version) if self.by_number else (version, number)
 
     def __str__(self) -> str:
         return f"{self.version or 'no version'} ({self.build_number or 'no build number'})"
@@ -85,7 +90,7 @@ class Build:
 
     @property
     def release(self) -> Release:
-        return Release(self.version, self.build_number)
+        return Release(self.version, self.build_number, self.platform is Platform.ANDROID)
 
     @property
     def key(self) -> str:

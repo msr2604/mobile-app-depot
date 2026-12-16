@@ -2,8 +2,9 @@
 
 ## Unreleased
 
-- The newest build is picked by version, then build number, compared as numbers: 1.10 is
-  newer than 1.9, and iOS build numbers may begin again with each version.
+- The newest build is picked by number: on Android by build number, as Android does; on iOS
+  by version, then build number. 1.10 is newer than 1.9, and an iOS build number may begin
+  again with each version.
 - Two builds of one version with different files (your own app built again, or the same
   version from two stores) are both kept. The one added last is used. Folders kept by
   0.2.0 are still read. `Build.key` now holds the version, build number and a short hash.

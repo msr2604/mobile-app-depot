@@ -63,8 +63,8 @@ Builds are kept at `<root>/<platform>/<app id>/<version>-<build number>-<hash>/`
 short hash comes from the files, so an app you built again without a new version number
 is kept next to the old one.
 
-`install` takes the newest: the highest version, then the highest build number, then the
-one added last. Only numbers count, so 1.10 is newer than 1.9. Nothing is deleted for
+`install` takes the newest: on Android the highest build number, as Android itself does;
+on iOS the highest version, then build number. Of two equal ones, the one added last. Only numbers count, so 1.10 is newer than 1.9. Nothing is deleted for
 you: remove a build's folder to free its space.
 
 ## 🧩 How it fits together

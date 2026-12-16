@@ -54,6 +54,14 @@ def test_releases_sort_by_number(older: tuple[str, str], newer: tuple[str, str])
     assert Release(*older).order < Release(*newer).order
 
 
+def test_android_goes_by_the_build_number_as_the_system_does() -> None:
+    """Wikipedia's version names changed shape: "2.7.50621..." and then "r/50622..."."""
+    old = Release("2.7.50621-r-2026-11-30", "50621", by_number=True)
+    new = Release("r/50622-r-2026-12-02", "50622", by_number=True)
+    assert old.order < new.order
+    assert new.order < Release("1.0", "50623", by_number=True).order
+
+
 def test_any_two_releases_can_be_compared() -> None:
     odd = ["", "1", "1.0", "1.a", "a.1", "beta", "..", "1..2", "9" * 5000, "\u0661.\u0662", "-"]
     sorted(Release(a, b).order for a in odd for b in odd)

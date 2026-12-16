@@ -32,7 +32,7 @@ class AdbInstaller:
         code = re.search(r"\bversionCode=(\d+)", here)
         name = version.group(1).strip() if version else ""
         return Release("" if name == "null" else name,
-                       code.group(1) if code else "")
+                       code.group(1) if code else "", by_number=True)
 
     def abis(self, device: str) -> tuple[str, ...]:
         """The device's ABIs, best first (arm64-v8a, ...)."""
