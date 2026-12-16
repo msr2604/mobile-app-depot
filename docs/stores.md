@@ -7,6 +7,17 @@
 | Google Play | `google-play` | your own, once | about 190 downloads, then a wait of hours |
 | App Store | `app-store` (`--platform ios`) | your own, once | about 300 downloads, then a wait of about 20 hours |
 
+The App Store says its newest version before a download, so a version you already have
+from it is not downloaded again. The Android stores do not, through apkeep: each `get`
+there is one download.
+
+## APKPure
+
+APKPure is a mirror, not the app's maker. **This package does not check who signed its
+builds.** The phone does not either, when the app is new to it. If that matters, use
+F-Droid or Google Play, or compare the signer yourself with `apksigner verify
+--print-certs`.
+
 ## Google Play
 
 apkeep reads a sign-in file you make yourself. This package only passes its path to

@@ -29,7 +29,8 @@ argument list, never through a shell.
 
 ## ➕ A new store or platform
 
-- A store: a class with `name`, `platform` and `fetch(app_id, *, into)`, added to its
+- A store: a class with `name`, `platform`, `newest(app_id)` (the version on offer, or ""
+  if only a download tells) and `fetch(app_id, *, into)`, added to its
   platform's `KIT.sources`.
 - A platform: a folder with a Reader, Sources and an Installer, and a `KIT`. Add it to
   `registry.kits()` and to the table above.

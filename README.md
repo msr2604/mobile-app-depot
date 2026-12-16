@@ -11,7 +11,7 @@ mobile-app-depot get de.markusfisch.android.binaryeye --from f-droid
 mobile-app-depot list
 mobile-app-depot install de.markusfisch.android.binaryeye --device emulator-5554
 
-mobile-app-depot get org.wikimedia.wikipedia --platform ios --from app-store
+mobile-app-depot get org.wikimedia.wikipedia --from app-store
 mobile-app-depot install org.wikimedia.wikipedia --platform ios --device <iPhone UDID>
 ```
 
@@ -25,6 +25,12 @@ mobile-app-depot install org.wikimedia.wikipedia --platform ios --device <iPhone
 
 App Store builds are encrypted for the Apple ID that got them: they run only on a real
 iPhone signed into that Apple ID, never on a simulator.
+
+Two limits to know:
+
+- An XAPK's OBB data (extra files that some games need) is not kept or installed. `add`
+  and `get` say so when there is some.
+- Who signed an APKPure build is not checked. See [docs/stores.md](docs/stores.md).
 
 ## 🧰 What it needs
 
@@ -48,8 +54,18 @@ install(build, "emulator-5554")
 ```
 
 A `Build` says what the files are: app id, name, version, build number, framework
-(native, Flutter or React Native), CPU types, and a SHA-256 per file. The `Shelf` keeps
-builds at `<root>/<platform>/<app id>/<build number>/`.
+(native, Flutter or React Native), CPU types, and a SHA-256 per file.
+`installed(Platform.ANDROID, app_id, device)` says which release a device has now.
+
+## 🗄️ The shelf
+
+Builds are kept at `<root>/<platform>/<app id>/<version>-<build number>-<hash>/`. The
+short hash comes from the files, so an app you built again without a new version number
+is kept next to the old one.
+
+`install` takes the newest: the highest version, then the highest build number, then the
+one added last. Only numbers count, so 1.10 is newer than 1.9. Nothing is deleted for
+you: remove a build's folder to free its space.
 
 ## 🧩 How it fits together
 
