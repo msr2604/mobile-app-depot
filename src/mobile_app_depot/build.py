@@ -6,6 +6,7 @@ version, read from the files themselves, never guessed from a file name) and how
 them again (a SHA-256 per file).
 """
 
+import hashlib
 import re
 from dataclasses import dataclass, field, replace
 from enum import StrEnum
@@ -22,6 +23,10 @@ class Platform(StrEnum):
     IOS = "ios"
 
 
+def _safe(text: str) -> str:
+    return re.sub(r"[^A-Za-z0-9._]", "_", text)[:40] or "none"
+
+
 def check_app_id(app_id: str) -> str:
     """`app_id` if it looks like com.example.app, else ValueError."""
     if not APP_ID.fullmatch(app_id) or len(app_id) > 255:
@@ -30,19 +35,48 @@ def check_app_id(app_id: str) -> str:
 
 
 @dataclass(frozen=True)
+class Release:
+    """Which version of an app this is: the one people see, and the build number under it."""
+    version: str                     # versionName / CFBundleShortVersionString
+    build_number: str                # versionCode / CFBundleVersion
+
+    @property
+    def order(self) -> tuple[tuple[int, ...], tuple[int, ...]]:
+        """Sorts the releases of one app, oldest first: the version, then the build number
+        (Apple lets build numbers begin again with each version). Only numbers count, part
+        by part, so 1.9 is before 1.10 and no number is ever compared with a word. Of a
+        version like "1.2-beta" only "1.2" counts; the build number settles the rest."""
+        version = re.search(r"[0-9]+(?:\.[0-9]+)*", self.version)
+        return _numbers(version.group() if version else ""), _numbers(self.build_number)
+
+    def __str__(self) -> str:
+        return f"{self.version or 'no version'} ({self.build_number or 'no build number'})"
+
+
+def _numbers(text: str) -> tuple[int, ...]:
+    """The numbers in `text`, without zeros at the end: 1.0 and 1.0.0 are the same."""
+    # 18 digits at most: Python refuses to turn a very long text into a number
+    parts = [int(n) for n in re.findall(r"[0-9]{1,18}", text)]
+    while parts and parts[-1] == 0:
+        parts.pop()
+    return tuple(parts)
+
+
+@dataclass(frozen=True)
 class Build:
     platform: Platform
     app_id: str                      # Android package or iOS bundle id
     name: str                        # the name people see under the icon
     version: str                     # versionName / CFBundleShortVersionString
-    build_number: str                # versionCode / CFBundleVersion: tells builds apart
+    build_number: str                # versionCode / CFBundleVersion
     files: tuple[Path, ...]          # the main file first (base APK, IPA), then splits
     sha256: tuple[str, ...]          # one per file, same order
     framework: str = "native"        # native, flutter, react-native (from the files)
     abis: tuple[str, ...] = ()       # Android native code: arm64-v8a, x86_64... (none: any)
     min_os: str = ""                 # minSdkVersion / MinimumOSVersion
     source: str = ""                 # where it came from: "file", "f-droid", "app-store"...
-    extra: dict[str, str] = field(default_factory=dict)  # anything else a reader found
+    # anything else a reader found; "note" is a plain sentence for the person who adds it
+    extra: dict[str, str] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
         check_app_id(self.app_id)
@@ -50,9 +84,17 @@ class Build:
             raise ValueError("a build has at least one file and one SHA-256 per file")
 
     @property
+    def release(self) -> Release:
+        return Release(self.version, self.build_number)
+
+    @property
     def key(self) -> str:
-        """What tells two builds of one app apart: the build number, else the version."""
-        return self.build_number or self.version or "unknown"
+        """What tells the kept builds of one app apart, safe as a folder name: the version,
+        the build number and a short hash of the files. The hash is needed: an app built
+        again on your own machine keeps its version, and two stores may sign one version
+        differently."""
+        digest = hashlib.sha256("".join(self.sha256).encode()).hexdigest()[:8]
+        return f"{_safe(self.version)}-{_safe(self.build_number)}-{digest}"
 
     def moved(self, files: tuple[Path, ...]) -> "Build":
         """The same build, its files now at `files` (same names, same order)."""
