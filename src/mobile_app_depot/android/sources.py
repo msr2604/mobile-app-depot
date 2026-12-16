@@ -35,6 +35,9 @@ class ApkeepSource:
         self.name = name
         self._tool = tool
 
+    def newest(self, app_id: str) -> str:
+        return ""                        # apkeep tells a version only by downloading it
+
     def fetch(self, app_id: str, *, into: Path) -> Path:
         check_app_id(app_id)
         into.mkdir(parents=True, exist_ok=True)

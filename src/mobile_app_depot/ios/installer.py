@@ -13,10 +13,11 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
-from mobile_app_depot.build import Build, Platform, check_app_id
-from mobile_app_depot.errors import BuildError, InstallFailed
+from mobile_app_depot.build import Build, Platform, Release, check_app_id
+from mobile_app_depot.errors import BuildError, InstallFailed, NotABuild
 from mobile_app_depot.files import run
 
+from .reader import parse_info, release_of
 from .tools import ditto, xcrun
 
 
@@ -51,21 +52,35 @@ class DevicectlInstaller:
             hardware = each.get("hardwareProperties", {})
             if device in (hardware.get("udid"), each.get("identifier")):
                 return bool(hardware.get("reality") == "simulated")
+        if self._is_simulator(device):       # devicectl may list real devices only
+            return True
         raise InstallFailed(f"no device {device} is known to devicectl; is it plugged in, "
                             "unlocked and trusted?")
 
-    def installed(self, app_id: str, device: str) -> bool:
+    def _is_simulator(self, device: str) -> bool:
+        try:
+            listed = json.loads(self._run("simctl", "list", "devices", "--json"))
+        except (BuildError, ValueError):
+            return False
+        return any(each.get("udid") == device for group in listed.get("devices", {}).values()
+                   for each in group)
+
+    def installed(self, app_id: str, device: str) -> Release | None:
         check_app_id(app_id)
         if self.simulated(device):
             try:
-                self._run("simctl", "get_app_container", device, app_id, timeout=60)
+                app = self._run("simctl", "get_app_container", device, app_id, timeout=60)
             except BuildError:
-                return False
-            return True
+                return None
+            try:                             # a simulator's apps are folders on this Mac
+                return release_of(parse_info((Path(app.strip()) / "Info.plist").read_bytes()))
+            except (OSError, NotABuild):
+                return Release("", "")       # it is there, but does not say which it is
         answer = self._json("device", "info", "apps", "--device", device,
                             "--include-default-apps", "--bundle-id", app_id)
         apps = answer.get("result", {}).get("apps", [])
-        return any(a.get("bundleIdentifier") == app_id for a in apps)
+        return next((Release(str(a.get("version") or ""), str(a.get("bundleVersion") or ""))
+                     for a in apps if a.get("bundleIdentifier") == app_id), None)
 
     def install(self, build: Build, device: str) -> None:
         if build.platform is not Platform.IOS:

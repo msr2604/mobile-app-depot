@@ -14,7 +14,7 @@ Parts, lowest first (tests/test_architecture.py keeps them so):
 
 __version__ = "0.2.0"
 
-from mobile_app_depot.build import Build, Platform
+from mobile_app_depot.build import Build, Platform, Release
 from mobile_app_depot.errors import (
     BuildError,
     InstallFailed,
@@ -23,11 +23,11 @@ from mobile_app_depot.errors import (
     StoreRefused,
     ToolMissing,
 )
-from mobile_app_depot.registry import add, get, install, stores
+from mobile_app_depot.registry import add, get, install, installed, platform_of, stores
 from mobile_app_depot.shelf import Shelf
 
 __all__ = [
-    "Build", "BuildError", "InstallFailed", "NotABuild", "Platform", "Shelf",
-    "SignInNeeded", "StoreRefused", "ToolMissing", "__version__", "add", "get", "install",
-    "stores",
+    "Build", "BuildError", "InstallFailed", "NotABuild", "Platform", "Release",
+    "Shelf", "SignInNeeded", "StoreRefused", "ToolMissing", "__version__", "add", "get",
+    "install", "installed", "platform_of", "stores",
 ]

@@ -1,4 +1,5 @@
 import json
+import os
 import plistlib
 import zipfile
 from pathlib import Path
@@ -6,7 +7,7 @@ from pathlib import Path
 import pytest
 
 from helpers import fake_tool
-from mobile_app_depot import NotABuild, Platform, Shelf, registry
+from mobile_app_depot import NotABuild, Platform, Release, Shelf, registry
 from mobile_app_depot.build import Build
 from mobile_app_depot.errors import BuildError, InstallFailed, SignInNeeded, StoreRefused
 from mobile_app_depot.ios import (
@@ -43,7 +44,7 @@ def test_an_ipa_is_read(tmp_path: Path) -> None:
     reader = IpaReader()
     assert reader.can_read(file)
     build = reader.read(file, into=tmp_path / "work")
-    assert (build.app_id, build.name, build.version, build.key, build.min_os) == (
+    assert (build.app_id, build.name, build.version, build.build_number, build.min_os) == (
         "org.example.app", "Example", "1.2.3", "42", "16.0")
     assert build.framework == "flutter"
     assert build.extra == {"fairplay": "no", "platforms": "iPhoneOS"}
@@ -97,15 +98,16 @@ def test_the_registry_knows_ios(tmp_path: Path) -> None:
     assert registry.stores(Platform.IOS) == ("app-store",)
     file = ipa(tmp_path / "app.ipa")
     kept = registry.add(file, Shelf(tmp_path / "shelf"))
-    assert kept.files[0].parent == tmp_path / "shelf" / "ios" / "org.example.app" / "42"
+    assert kept.files[0].parent.parent == tmp_path / "shelf" / "ios" / "org.example.app"
 
 
 # --- the App Store's lookup
 
 
-def answer(price: float = 0.0, bundle: str = "org.example.app") -> bytes:
+def answer(price: float = 0.0, bundle: str = "org.example.app",
+           version: str = "1.2.3") -> bytes:
     return json.dumps({"resultCount": 1, "results": [
-        {"trackId": 123, "bundleId": bundle, "trackName": "Example", "version": "1.2.3",
+        {"trackId": 123, "bundleId": bundle, "trackName": "Example", "version": version,
          "price": price, "currency": "USD"}]}).encode()
 
 
@@ -264,10 +266,106 @@ def test_the_device_must_be_named_and_known(tmp_path: Path) -> None:
         installer.install(ios_build(tmp_path), "someone-else")
 
 
-def test_installed(tmp_path: Path) -> None:
-    yes = xcrun(tmp_path / "a", tmp_path / "log", '[{"bundleIdentifier":"org.example.app"}]')
-    assert DevicectlInstaller(yes).installed("org.example.app", DEVICE)
+def test_the_release_on_an_iphone(tmp_path: Path) -> None:
+    yes = xcrun(tmp_path / "a", tmp_path / "log", '[{"bundleIdentifier":"org.example.app",'
+                '"version":"1.2.3","bundleVersion":"42"}]')
+    assert DevicectlInstaller(yes).installed("org.example.app", DEVICE) == Release("1.2.3", "42")
     no = xcrun(tmp_path / "b", tmp_path / "log")
-    assert not DevicectlInstaller(no).installed("org.example.app", DEVICE)
-    assert not DevicectlInstaller(no).installed("org.example.app", SIM)
+    assert DevicectlInstaller(no).installed("org.example.app", DEVICE) is None
+    assert DevicectlInstaller(no).installed("org.example.app", SIM) is None
     assert f"devicectl device info apps --device {DEVICE} " in (tmp_path / "log").read_text()
+
+
+def test_the_release_on_a_simulator_devicectl_does_not_list(tmp_path: Path) -> None:
+    app = tmp_path / "Example.app"
+    app.mkdir()
+    (app / "Info.plist").write_bytes(plistlib.dumps(INFO))
+    tool = fake_tool(tmp_path / "bin", "xcrun", f"""out=""; prev=""
+for a in "$@"; do [ "$prev" = "--json-output" ] && out="$a"; prev="$a"; done
+case "$*" in
+  *"devicectl list"*) echo '{{"result":{{"devices":[]}}}}' > "$out";;
+  *"simctl list"*) echo '{{"devices":{{"iOS-27":[{{"udid":"{SIM}"}}]}}}}';;
+  *get_app_container*) echo "{app}";;
+esac
+""")
+    installer = DevicectlInstaller(tool)
+    assert installer.installed("org.example.app", SIM) == Release("1.2.3", "42")
+    with pytest.raises(InstallFailed, match="no device"):
+        installer.installed("org.example.app", DEVICE)
+
+
+# --- odd files
+
+
+@pytest.mark.parametrize("plist", [
+    b"<?xml version='1.0'?><plist><dict><key>x</dict>",          # XML that does not close
+    b"<plist><dict><key>d</key><date>soon</date></dict></plist>",
+    b"bplist00" + b"\xff" * 40, b"", b"hello"])
+def test_a_broken_info_plist_is_refused(tmp_path: Path, plist: bytes) -> None:
+    file = tmp_path / "app.ipa"
+    with zipfile.ZipFile(file, "w") as z:
+        z.writestr("Payload/Example.app/Info.plist", plist)
+    with pytest.raises(NotABuild):
+        registry.read(file, into=tmp_path / "w")
+
+
+def test_an_app_folder_with_a_date_before_1980(tmp_path: Path) -> None:
+    app = tmp_path / "Example.app"
+    app.mkdir()
+    (app / "Info.plist").write_bytes(plistlib.dumps(INFO))
+    os.utime(app / "Info.plist", (0, 0))
+    assert registry.read(app, into=tmp_path / "w").app_id == "org.example.app"
+
+
+@pytest.mark.parametrize("number", ["..", ".", "../../up", "a/b", "9" * 5000, ""])
+def test_any_build_number_can_be_kept(tmp_path: Path, number: str) -> None:
+    shelf = Shelf(tmp_path / "shelf")
+    kept = registry.add(ipa(tmp_path / "app.ipa", info={**INFO, "CFBundleVersion": number}),
+                        shelf)
+    assert kept.files[0].parent.parent == tmp_path / "shelf" / "ios" / "org.example.app"
+    assert shelf.latest(Platform.IOS, "org.example.app") == kept
+
+
+# --- asking the store first
+
+
+def test_a_version_that_is_kept_is_not_downloaded_again(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    log, shelf, offers = tmp_path / "log", Shelf(tmp_path / "shelf"), ["1.2.3"]
+    ready = ipa(tmp_path / "ready.ipa")
+    tool = ipatool(tmp_path / "bin", f'cp {ready} "$7"; echo \'{{"success":true}}\'', log)
+    monkeypatch.setattr(registry, "source", lambda *a: AppStoreSource(
+        tool, fetch=lambda u, t: answer(version=offers[0])))
+
+    def get() -> Build:
+        return registry.get(Platform.IOS, "org.example.app", "app-store", shelf)
+
+    first = get()
+    assert get() == first
+    assert log.read_text().count("download --app-id") == 1
+    offers[0] = "1.3"                                  # an update: it is downloaded
+    get()
+    assert log.read_text().count("download --app-id") == 2
+
+
+def test_the_same_version_from_a_file_does_not_stand_in_for_the_stores(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    log, shelf = tmp_path / "log", Shelf(tmp_path / "shelf")
+    registry.add(ipa(tmp_path / "mine.ipa", "mine"), shelf)
+    ready = ipa(tmp_path / "ready.ipa")
+    tool = ipatool(tmp_path / "bin", f'cp {ready} "$7"; echo \'{{"success":true}}\'', log)
+    monkeypatch.setattr(registry, "source", lambda *a: AppStoreSource(
+        tool, fetch=lambda u, t: answer()))
+    got = registry.get(Platform.IOS, "org.example.app", "app-store", shelf)
+    assert got.source == "app-store"
+    assert shelf.latest(Platform.IOS, "org.example.app") == got
+    assert len(shelf.all(Platform.IOS, "org.example.app")) == 2
+
+
+def test_the_store_tells_the_platform() -> None:
+    assert registry.platform_of("app-store") is Platform.IOS
+    assert registry.platform_of("f-droid") is Platform.ANDROID
+    with pytest.raises(BuildError, match=r"no store named 'steam'.*app-store \(ios\)"):
+        registry.platform_of("steam")
+    with pytest.raises(BuildError, match="app-store is an ios store"):
+        registry.source(Platform.ANDROID, "app-store")

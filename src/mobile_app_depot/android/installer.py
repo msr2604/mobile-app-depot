@@ -1,7 +1,10 @@
 """Installing an Android build with adb: `install` for one APK, `install-multiple` for a
-base with its splits. `-r` replaces an older copy and keeps nothing else of it."""
+base with its splits. `-r` replaces an older copy and keeps the app's data. adb refuses an
+older build, or one signed with another key: the person then removes the app themselves."""
 
-from mobile_app_depot.build import Build, Platform, check_app_id
+import re
+
+from mobile_app_depot.build import Build, Platform, Release, check_app_id
 from mobile_app_depot.errors import BuildError, InstallFailed
 from mobile_app_depot.files import run
 
@@ -18,9 +21,18 @@ class AdbInstaller:
         serial = ["-s", device] if device else []
         return run([self._tool or adb(), *serial, *args], timeout=timeout, what="adb")
 
-    def installed(self, app_id: str, device: str) -> bool:
+    def installed(self, app_id: str, device: str) -> Release | None:
         listed = self._adb(device, "shell", "pm", "list", "packages", check_app_id(app_id))
-        return f"package:{app_id}" in listed.split()
+        if f"package:{app_id}" not in listed.split():
+            return None
+        said = self._adb(device, "shell", "dumpsys", "package", app_id)
+        # the installed copy comes first; a system app's factory copy can follow it
+        _, _, here = said.partition(f"Package [{app_id}]")
+        version = re.search(r"^\s*versionName=(.*)$", here, re.MULTILINE)
+        code = re.search(r"\bversionCode=(\d+)", here)
+        name = version.group(1).strip() if version else ""
+        return Release("" if name == "null" else name,
+                       code.group(1) if code else "")
 
     def abis(self, device: str) -> tuple[str, ...]:
         """The device's ABIs, best first (arm64-v8a, ...)."""

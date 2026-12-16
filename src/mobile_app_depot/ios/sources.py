@@ -45,11 +45,18 @@ class AppStoreSource:
         self._country = country
         self._fetch = fetch
 
-    def fetch(self, app_id: str, *, into: Path) -> Path:
+    def newest(self, app_id: str) -> str:
+        return self._offered(app_id).version
+
+    def _offered(self, app_id: str) -> StoreApp:
         check_app_id(app_id)
         app = free_app(app_id, country=self._country, fetch=self._fetch)
         if app.bundle_id != app_id:
             raise StoreRefused(f"the App Store gave {app.bundle_id}, not {app_id}")
+        return app
+
+    def fetch(self, app_id: str, *, into: Path) -> Path:
+        app = self._offered(app_id)
         tool = self._tool or ipatool()
         self._signed_in(tool)
         into.mkdir(parents=True, exist_ok=True)

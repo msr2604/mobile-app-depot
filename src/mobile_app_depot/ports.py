@@ -2,7 +2,7 @@
 
 - `Reader`: what is this file? (an APK, a folder of splits, an IPA) -> a `Build`
 - `Source`: get an app's file from somewhere (a store, a mirror) into a folder
-- `Installer`: put a `Build` on a device, and tell whether an app is there
+- `Installer`: put a `Build` on a device, and tell which release of an app is there
 
 Keeping them apart means a new store is one new `Source`, and a new kind of device is one
 new `Installer`, with nothing else changed.
@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol, runtime_checkable
 
-from mobile_app_depot.build import Build, Platform
+from mobile_app_depot.build import Build, Platform, Release
 
 
 @runtime_checkable
@@ -35,6 +35,11 @@ class Source(Protocol):
     name: str                         # "f-droid", "google-play", "app-store"...
     platform: Platform
 
+    def newest(self, app_id: str) -> str:
+        """The version the store offers now, asked without a download; "" when this store
+        cannot say without one. Raises StoreRefused when the store would not give it."""
+        ...
+
     def fetch(self, app_id: str, *, into: Path) -> Path:
         """Download the newest free build of `app_id` into the folder `into`, and return
         the file (or folder of splits) to hand to a Reader. Raises SignInNeeded,
@@ -46,11 +51,13 @@ class Source(Protocol):
 class Installer(Protocol):
     platform: Platform
 
-    def installed(self, app_id: str, device: str) -> bool:
+    def installed(self, app_id: str, device: str) -> Release | None:
+        """The release of `app_id` that is on `device`, or None when the app is not there."""
         ...
 
     def install(self, build: Build, device: str) -> None:
-        """Install (or replace) `build` on `device`. Raises InstallFailed."""
+        """Install `build` on `device`, over an older copy if there is one (the app's data
+        stays). Never removes an app first. Raises InstallFailed."""
         ...
 
 

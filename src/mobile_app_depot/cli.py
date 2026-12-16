@@ -43,7 +43,7 @@ def _parser() -> argparse.ArgumentParser:
     get.add_argument("app_id")
     get.add_argument("--from", dest="store", required=True, help="f-droid, apk-pure, "
                      "google-play (Android); app-store (iOS)")
-    _platform(get)
+    _platform(get, default=None, more=" (default: the store's)")
     listing = sub.add_parser("list", help="the builds kept")
     listing.add_argument("app_id", nargs="?", default="")
     _platform(listing)
@@ -55,8 +55,10 @@ def _parser() -> argparse.ArgumentParser:
     return parser
 
 
-def _platform(p: argparse.ArgumentParser) -> None:
-    p.add_argument("--platform", choices=[x.value for x in Platform], default="android")
+def _platform(p: argparse.ArgumentParser, default: str | None = "android",
+              more: str = " (default: android)") -> None:
+    p.add_argument("--platform", choices=[x.value for x in Platform], default=default,
+                   help="android or ios" + more)
 
 
 def _say(build: Build, as_json: bool) -> None:
@@ -65,9 +67,11 @@ def _say(build: Build, as_json: bool) -> None:
                          indent=2))
         return
     extra = f", {build.framework}" if build.framework != "native" else ""
-    print(f"{build.app_id}  {build.name}  {build.version} ({build.key}){extra}  "
+    print(f"{build.app_id}  {build.name}  {build.release}{extra}  "
           f"{len(build.files)} file{'s' if len(build.files) != 1 else ''}  "
           f"from {build.source or 'file'}")
+    if note := build.extra.get("note"):
+        print(f"  note: {note}")
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -76,13 +80,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     try:
         if args.command == "read":
             with tempfile.TemporaryDirectory(prefix="app-depot-") as work:
-                _say(registry.reader_for(args.file).read(args.file, into=Path(work)),
-                     args.json)
+                _say(registry.read(args.file, into=Path(work)), args.json)
         elif args.command == "add":
             _say(registry.add(args.file, shelf), args.json)
         elif args.command == "get":
-            _say(registry.get(Platform(args.platform), args.app_id, args.store, shelf),
-                 args.json)
+            platform = Platform(args.platform) if args.platform else \
+                registry.platform_of(args.store)
+            _say(registry.get(platform, args.app_id, args.store, shelf), args.json)
         elif args.command == "list":
             _list(shelf, Platform(args.platform), args.app_id, args.json)
         elif args.command == "install":
@@ -91,18 +95,16 @@ def main(argv: Sequence[str] | None = None) -> int:
             if build is None:
                 raise BuildError(f"no build of {args.app_id} is kept; `add` or `get` one")
             registry.install(build, args.device)
-            print(f"installed {build.app_id} {build.version} on {args.device or 'the device'}")
-    except (BuildError, ValueError) as err:
+            print(f"installed {build.app_id} {build.release} on {args.device or 'the device'}")
+    except (BuildError, ValueError, OSError) as err:
         print(f"mobile-app-depot: {err}", file=sys.stderr)
         return 1
     return 0
 
 
 def _list(shelf: Shelf, platform: Platform, app_id: str, as_json: bool) -> None:
-    top = shelf.root / platform.value
-    ids = [app_id] if app_id else sorted(d.name for d in top.iterdir() if d.is_dir()) \
-        if top.is_dir() else []
-    builds = [b for one in ids for b in shelf.all(platform, one)]
+    builds = [b for one in ([app_id] if app_id else shelf.apps(platform))
+              for b in shelf.all(platform, one)]
     if as_json:
         print(json.dumps([{**b.to_json(), "files": [str(f) for f in b.files]}
                           for b in builds], indent=2))
