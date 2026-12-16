@@ -38,5 +38,17 @@ application-label:'Example'
 application-label-fr:'Exemple'
 native-code: 'arm64-v8a' 'x86_64'"""
 
+# what build-tools 37.0.0 prints, for an app that runs on 32 and 64 bit
+BASE_37 = """package: name='org.example.app' versionCode='42' versionName='1.2.3' \
+platformBuildVersionName='17' platformBuildVersionCode='37' compileSdkVersion='37'
+install-location:'auto'
+minSdkVersion:'24'
+targetSdkVersion:'37'
+application-label:'Example'
+application: label='Example' icon='res/dT.xml'
+densities: '120' '160' '65534'
+native-code: 'x86_64'
+alt-native-code: 'arm64-v8a' 'armeabi-v7a' 'x86'"""
+
 SPLIT = "package: name='org.example.app' versionCode='42' versionName='1.2.3' " \
         "split='config.xxhdpi'"

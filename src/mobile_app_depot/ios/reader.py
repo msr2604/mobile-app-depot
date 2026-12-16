@@ -18,7 +18,7 @@ import zipfile
 from pathlib import Path
 from typing import Any
 
-from mobile_app_depot.build import Build, Platform
+from mobile_app_depot.build import Build, Platform, Release
 from mobile_app_depot.errors import NotABuild
 from mobile_app_depot.files import MAX_MEMBERS, is_zip, sha256, zip_names, zip_read
 from mobile_app_depot.frameworks import guess
@@ -30,7 +30,7 @@ def parse_info(data: bytes) -> dict[str, Any]:
     """An Info.plist, binary or XML. Raises NotABuild."""
     try:
         info = plistlib.loads(data)
-    except (plistlib.InvalidFileException, ValueError, OverflowError) as err:
+    except Exception as err:     # a broken one raises almost anything, ExpatError included
         raise NotABuild(f"Info.plist cannot be read: {err}") from None
     if not isinstance(info, dict):
         raise NotABuild("Info.plist is not a dictionary")
@@ -62,19 +62,23 @@ class IpaReader:
                  else "no"}
         if isinstance(platforms, list) and platforms:
             extra["platforms"] = ",".join(str(p) for p in platforms)
+        release = release_of(info)
         try:
             return Build(
                 platform=Platform.IOS, app_id=bundle_id,
                 name=_text(info, "CFBundleDisplayName") or _text(info, "CFBundleName")
                 or bundle_id,
-                version=_text(info, "CFBundleShortVersionString"),
-                build_number=_text(info, "CFBundleVersion"),
+                version=release.version, build_number=release.build_number,
                 files=(ipa,), sha256=(sha256(ipa),),
                 framework=guess((n[len(app) - 1:] for n in names if n.startswith(app)),
                                 ios=True),
                 min_os=_text(info, "MinimumOSVersion"), source="file", extra=extra)
         except ValueError as err:
             raise NotABuild(f"{path.name}: {err}") from None
+
+
+def release_of(info: dict[str, Any]) -> Release:
+    return Release(_text(info, "CFBundleShortVersionString"), _text(info, "CFBundleVersion"))
 
 
 def _text(info: dict[str, Any], key: str) -> str:
@@ -87,21 +91,29 @@ def pack_app(app: Path, into: Path) -> Path:
     stored as a link (never followed), so nothing outside the folder is packed."""
     into.mkdir(parents=True, exist_ok=True)
     ipa = into / f"{app.stem}.ipa"
-    count = 0
-    with zipfile.ZipFile(ipa, "x", zipfile.ZIP_DEFLATED) as z:
-        for folder, dirs, files in os.walk(app):
-            dirs.sort()
-            here = Path(folder)
-            for name in sorted(files) + [d for d in dirs if (here / d).is_symlink()]:
-                count += 1
-                if count > 50 * MAX_MEMBERS:
-                    raise NotABuild(f"{app.name} has too many files to be an app")
-                full = here / name
-                inside = f"Payload/{app.name}/{full.relative_to(app).as_posix()}"
-                if full.is_symlink():
-                    entry = zipfile.ZipInfo(inside)
-                    entry.external_attr = (stat.S_IFLNK | 0o755) << 16
-                    z.writestr(entry, os.readlink(full))
-                else:
-                    z.write(full, inside)
+    try:
+        # dates before 1980 do not fit in a zip: they are moved to 1980, not refused
+        with zipfile.ZipFile(ipa, "x", zipfile.ZIP_DEFLATED, strict_timestamps=False) as z:
+            _pack(app, z)
+    except OSError as err:
+        raise NotABuild(f"{app.name} could not be packed: {err}") from None
     return ipa
+
+
+def _pack(app: Path, z: zipfile.ZipFile) -> None:
+    count = 0
+    for folder, dirs, files in os.walk(app):
+        dirs.sort()
+        here = Path(folder)
+        for name in sorted(files) + [d for d in dirs if (here / d).is_symlink()]:
+            count += 1
+            if count > 50 * MAX_MEMBERS:
+                raise NotABuild(f"{app.name} has too many files to be an app")
+            full = here / name
+            inside = f"Payload/{app.name}/{full.relative_to(app).as_posix()}"
+            if full.is_symlink():
+                entry = zipfile.ZipInfo(inside)
+                entry.external_attr = (stat.S_IFLNK | 0o755) << 16
+                z.writestr(entry, os.readlink(full))
+            else:
+                z.write(full, inside)

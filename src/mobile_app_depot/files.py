@@ -5,17 +5,25 @@
 """
 
 import hashlib
+import lzma
 import os
 import shutil
 import subprocess
 import zipfile
+import zlib
 from collections.abc import Iterable, Sequence
 from pathlib import Path, PurePosixPath
 
 from mobile_app_depot.errors import BuildError, NotABuild, ToolMissing
 
 MAX_MEMBER = 2 * 1024**3        # 2 GB: no app file inside a bundle is bigger
+MAX_TOTAL = 8 * 1024**3         # 8 GB: no app is bigger unpacked (Apple allows 4)
 MAX_MEMBERS = 500               # a bundle with more parts than this is not an app bundle
+
+# What zipfile raises for a file that is damaged (its compressed data included), encrypted
+# or packed in a way Python does not know.
+BAD_ZIP = (zipfile.BadZipFile, zlib.error, lzma.LZMAError, RuntimeError, EOFError, ValueError,
+           OSError)
 
 
 def sha256(path: Path) -> str:
@@ -31,11 +39,13 @@ def is_zip(path: Path) -> bool:
 
 
 def zip_names(path: Path) -> list[str]:
-    """The names inside a zip (an APK and an IPA are zips). Raises NotABuild."""
+    """The names inside a zip (an APK and an IPA are zips). Raises NotABuild, also for one
+    that would unpack to more than MAX_TOTAL."""
     try:
         with zipfile.ZipFile(path) as z:
+            _check_total(path, z.infolist())
             return z.namelist()
-    except (zipfile.BadZipFile, OSError) as err:
+    except BAD_ZIP as err:
         raise NotABuild(f"{path.name} is not a readable zip file: {err}") from None
 
 
@@ -47,22 +57,25 @@ def zip_read(path: Path, name: str, limit: int = 16 * 1024**2) -> bytes:
             if info.file_size > limit:
                 raise NotABuild(f"{path.name}: {name} is too big to read ({info.file_size} B)")
             return z.read(info)
-    except (zipfile.BadZipFile, KeyError, OSError) as err:
+    except (*BAD_ZIP, KeyError) as err:
         raise NotABuild(f"{path.name}: cannot read {name}: {err}") from None
 
 
-def unpack(bundle: Path, into: Path, keep: Iterable[str]) -> list[Path]:
+def unpack(bundle: Path, into: Path, keep: Iterable[str], skip: Iterable[str] = ()) -> list[Path]:
     """Write the members of `bundle` whose names end in one of `keep` (".apk") flat into
-    `into`, and return them. A member's folders are dropped, so nothing lands outside
-    `into`; a name that is a path trick, a link, a duplicate or too big is refused."""
-    endings = tuple(keep)
-    into.mkdir(parents=True, exist_ok=True)
+    `into`, and return them; those in one of the folders `skip` ("standalones/") are left
+    out. A member's folders are dropped, so nothing lands outside `into`; a name that is a
+    path trick, a link, a duplicate or too big is refused, and so is too much in all."""
+    endings, left_out = tuple(keep), tuple(skip)
     out: list[Path] = []
     try:
+        into.mkdir(parents=True, exist_ok=True)
         with zipfile.ZipFile(bundle) as z:
-            infos = [i for i in z.infolist() if not i.is_dir() and i.filename.endswith(endings)]
+            infos = [i for i in z.infolist() if not i.is_dir() and i.filename.endswith(endings)
+                     and not i.filename.startswith(left_out)]
             if len(infos) > MAX_MEMBERS:
                 raise NotABuild(f"{bundle.name} has {len(infos)} parts; not an app bundle")
+            _check_total(bundle, infos)
             for info in infos:
                 name = PurePosixPath(info.filename.replace("\\", "/")).name
                 if name in ("", ".", "..") or name.startswith("."):
@@ -77,9 +90,18 @@ def unpack(bundle: Path, into: Path, keep: Iterable[str]) -> list[Path]:
                 with z.open(info) as src, target.open("xb") as dst:
                     shutil.copyfileobj(src, dst)
                 out.append(target)
-    except (zipfile.BadZipFile, OSError) as err:
-        raise NotABuild(f"{bundle.name} is not a readable bundle: {err}") from None
+    except BAD_ZIP as err:
+        raise NotABuild(f"{bundle.name} could not be unpacked: {err}") from None
     return out
+
+
+def _check_total(path: Path, infos: Iterable[zipfile.ZipInfo]) -> None:
+    """Refuse a zip that says it unpacks to more than MAX_TOTAL. What it says holds: zipfile
+    never gives more of a member than its stated size."""
+    total = sum(i.file_size for i in infos)
+    if total > MAX_TOTAL:
+        raise NotABuild(f"{path.name} would unpack to {total / 1024**3:.1f} GB, more than any "
+                        f"app ({MAX_TOTAL // 1024**3} GB)")
 
 
 def find_tool(name: str, *also: Path, env: str = "") -> str:
