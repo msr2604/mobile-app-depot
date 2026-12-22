@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.0 (2026-12-22)
 
 - The newest build is picked by number: on Android by build number, as Android does; on iOS
   by version, then build number. 1.10 is newer than 1.9, and an iOS build number may begin
