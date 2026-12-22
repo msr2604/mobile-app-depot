@@ -41,8 +41,8 @@ Tests use stand-in tools (small shell scripts) and never download anything.
 
 1. Bump `__version__` in `src/mobile_app_depot/__init__.py` and `version` in
    CITATION.cff. Add a CHANGELOG entry.
-2. Publish a GitHub release `vX.Y.Z`. The release workflow checks it, builds it and, once
-   a maintainer approves the `pypi` environment, publishes it to PyPI.
+2. Publish a GitHub release `vX.Y.Z`. The release workflow checks it, builds it and
+   publishes it to PyPI, with no pause for approval.
 
 PyPI trusts the workflow ("trusted publishing"), set up once on PyPI with: owner
 `msr2604`, repository `mobile-app-depot`, workflow `release.yml`, environment `pypi`.
