@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- The README says why you would want this and shows what `list` prints. Its links work on
+  PyPI too.
+
 ## 0.3.0 (2026-12-22)
 
 - The newest build is picked by number: on Android by build number, as Android does; on iOS

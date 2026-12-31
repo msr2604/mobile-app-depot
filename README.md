@@ -1,7 +1,14 @@
 # mobile-app-depot
 
+[![ci](https://github.com/msr2604/mobile-app-depot/actions/workflows/ci.yml/badge.svg)](https://github.com/msr2604/mobile-app-depot/actions/workflows/ci.yml)
+[![PyPI](https://img.shields.io/pypi/v/mobile-app-depot.svg)](https://pypi.org/project/mobile-app-depot/)
+
 Get a mobile app's build from a file or a store, read what it is, keep it, and install it
 on a phone.
+
+**Why?** Testing a real app starts with getting the right build onto a phone, and every file
+type, store and platform has its own tool for that. Here it is one command, or one Python
+call, for Android and iOS.
 
 ```bash
 pip install mobile-app-depot
@@ -13,6 +20,14 @@ mobile-app-depot install de.markusfisch.android.binaryeye --device emulator-5554
 
 mobile-app-depot get org.wikimedia.wikipedia --from app-store
 mobile-app-depot install org.wikimedia.wikipedia --platform ios --device <iPhone UDID>
+```
+
+`list` says what you have, oldest build first. Here, two builds of a made-up app:
+
+```text
+$ mobile-app-depot list
+org.example.notes  Notes  1.9 (19), flutter  1 file  from file
+org.example.notes  Notes  1.10 (20), flutter  1 file  from file
 ```
 
 ## ✅ What works
@@ -30,7 +45,7 @@ Two limits to know:
 
 - An XAPK's OBB data (extra files that some games need) is not kept or installed. `add`
   and `get` say so when there is some.
-- Who signed an APKPure build is not checked. See [docs/stores.md](docs/stores.md).
+- Who signed an APKPure build is not checked. See [docs/stores.md](https://github.com/msr2604/mobile-app-depot/blob/main/docs/stores.md).
 
 ## 🧰 What it needs
 
@@ -39,7 +54,7 @@ Two limits to know:
 - iOS: a Mac with Xcode (`xcrun devicectl`, `xcrun simctl`) and
   [ipatool](https://github.com/majd/ipatool) for downloads.
 - Stores that need a sign-in use your own sign-in, set up once by you. This package never
-  asks for or keeps a password. See [docs/stores.md](docs/stores.md).
+  asks for or keeps a password. See [docs/stores.md](https://github.com/msr2604/mobile-app-depot/blob/main/docs/stores.md).
 
 ## 🐍 From Python
 
@@ -76,9 +91,10 @@ Each platform gives one `Kit` of three parts, behind small interfaces in `ports.
 - an **Installer**: puts a build on a device
 
 `registry.py` is the only place that knows every platform. `android/` and `ios/` each
-give one Kit; neither knows the other. [CONTRIBUTING.md](CONTRIBUTING.md) has
+give one Kit; neither knows the other. [CONTRIBUTING.md](https://github.com/msr2604/mobile-app-depot/blob/main/CONTRIBUTING.md) has
 the rules between the parts.
 
-Made for [mobile-journeys](https://github.com/msr2604/mobile-journeys). Apache-2.0.
+Made for [mobile-journeys](https://github.com/msr2604/mobile-journeys), and works without it
+([how the packages fit together](https://github.com/msr2604/mobile-journeys/blob/main/docs/ARCHITECTURE.md#-the-packages)). Apache-2.0.
 Not affiliated with any app store. Download only apps you may use, and follow each
 store's terms.
